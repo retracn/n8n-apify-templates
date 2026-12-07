@@ -18,7 +18,7 @@
   },
   {
    "parameters": {
-    "content": "## Daily job alert from Google Jobs\n1. Create a free Apify account and copy your API token (console.apify.com/settings/integrations).\n2. Add a **Header Auth** credential: name `Authorization`, value `Bearer YOUR_TOKEN`.\n3. Set the job searches, location and country in **Search Google Jobs**.\n4. Connect Slack and pick a channel.\n\nWith `onlyNewJobs` the Actor remembers jobs it returned for 120 days, so each run posts only new postings. Cost: $2 per 1,000 jobs + $0.03 per search; a daily check that finds 15 new jobs is about $0.06.",
+    "content": "## Daily job alert from Google Jobs\n1. Create a free Apify account and copy your API token (console.apify.com/settings/integrations).\n2. Add a **Header Auth** credential: name `Authorization`, value `Bearer YOUR_TOKEN`.\n3. Set the job searches, location and country in **Search Google Jobs**.\n4. Connect Slack and pick a channel.\n\nWith `onlyNewJobs` the Actor remembers jobs it returned for 120 days, so each run posts only new postings. Cost: $3.50 per 1,000 jobs + $0.03 per search from 21 Dec 2026 ($2 per 1,000 until then); a daily check that finds 15 new jobs is about $0.08.",
     "height": 340,
     "width": 440
    },
