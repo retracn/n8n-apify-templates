@@ -18,7 +18,7 @@
   },
   {
    "parameters": {
-    "content": "## Flight fare-drop alert\n1. Create a free Apify account and copy your API token (console.apify.com/settings/integrations).\n2. Add a **Header Auth** credential: name `Authorization`, value `Bearer YOUR_TOKEN`.\n3. Edit the route, dates and optional `maxPrice` in **Search Google Flights**.\n4. Connect Slack and pick a channel.\n\nWith `onlyPriceDrops` the Actor itself remembers the cheapest fare: the first run posts the current fares, later runs post only when the cheapest fare falls. Cost: $0.20 per 1,000 flights saved; a day with no drop saves nothing.",
+    "content": "## Flight fare-drop alert\n1. Create a free Apify account and copy your API token (console.apify.com/settings/integrations).\n2. Add a **Header Auth** credential: name `Authorization`, value `Bearer YOUR_TOKEN`.\n3. Edit the route, dates and optional `maxPrice` in **Search Google Flights**.\n4. Connect Slack and pick a channel.\n\nWith `onlyPriceDrops` the Actor itself remembers the cheapest fare: the first run posts the current fares, later runs post only when the cheapest fare falls. Cost: $0.50 per 1,000 flights saved; a day with no drop saves nothing.",
     "height": 340,
     "width": 440
    },

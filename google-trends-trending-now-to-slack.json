@@ -1,0 +1,151 @@
+{
+ "name": "New Google Trends trending searches to Slack (Apify)",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## Get new Google Trends trending searches in Slack with Apify\n\n**Who it's for:** Newsrooms, social media managers, content teams and marketers who want to hear about a breakout search while it is still rising.\n\n**How it works**\n1. Every two hours the schedule runs the Google Trends Scraper Actor on Apify for your countries with **Only new trends** on.\n2. The Actor reads Google Trends' Trending now list and returns only trending searches earlier runs did not, each with search volume, growth %, start time and a news article.\n3. A Code node builds one Slack message with up to 15 linked trends.\n4. No message when nothing new is trending.\n\n*Built on Apify Actors by AutomationNation. You need an Apify account; runs bill per result on it.*",
+    "height": 560,
+    "width": 460,
+    "color": 5
+   },
+   "name": "Overview",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -600,
+    -320
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Trending now alert\n1. Create a free Apify account and copy your API token (console.apify.com/settings/integrations).\n2. Add a **Header Auth** credential: name `Authorization`, value `Bearer YOUR_TOKEN`.\n3. Set countries in `trendingGeos` in **Get new trending searches**.\n4. Connect Slack and pick a channel.\n\nCost: $1.50 per 1,000 trending searches on Apify's Free plan (less on paid plans); repeats aren't returned or charged.",
+    "height": 340,
+    "width": 440
+   },
+   "name": "Setup",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -80,
+    -320
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "hours",
+       "hoursInterval": 2
+      }
+     ]
+    }
+   },
+   "name": "Schedule",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    100
+   ],
+   "notes": "Runs every morning at 8:00. Change the time or interval here.",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.apify.com/v2/acts/automationnation~google-trends-scraper/run-sync-get-dataset-items",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "{\n  \"trendingGeos\": [\n    \"US\"\n  ],\n  \"trendingHours\": 4,\n  \"onlyNewTrends\": true,\n  \"onlyActiveTrends\": true,\n  \"includeNews\": true,\n  \"newsPerTrend\": 1\n}",
+    "options": {
+     "timeout": 300000
+    }
+   },
+   "name": "Get new trending searches",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    220,
+    100
+   ],
+   "notes": "Calls the Apify Actor through run-sync-get-dataset-items and waits for the rows. With onlyNewTrends it returns only trending searches not returned before for these countries and window; repeats are not charged. Uses a Header Auth credential (Authorization: Bearer <Apify token>), never a hard-coded key.",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "jsCode": "// Only trending searches that earlier runs didn't return come back.\nconst rows = $input.all().map((i) => i.json).filter((t) => t.title);\nif (!rows.length) return [];\nconst lines = rows.slice(0, 15).map((t) => {\n  const news = (t.newsArticles || [])[0];\n  return `• <${t.trendsUrl}|${t.title}> (${t.geo}, ${t.searchVolumeLabel || '?'} searches${t.increasePercent ? `, +${t.increasePercent}%` : ''})` + (news ? `\\n   ${news.title}` : '');\n});\nreturn [{ json: { message: `*${rows.length} new trending search${rows.length === 1 ? '' : 'es'}*\\n` + lines.join('\\n') } }];"
+   },
+   "name": "Format trends",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    100
+   ],
+   "notes": "Builds one Slack message: linked trend, country, search volume, growth and the top news headline.",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "select": "channel",
+    "channelId": {
+     "__rl": true,
+     "value": "#trends",
+     "mode": "name"
+    },
+    "text": "={{ $json.message }}",
+    "otherOptions": {}
+   },
+   "name": "Post to Slack",
+   "type": "n8n-nodes-base.slack",
+   "typeVersion": 2.2,
+   "position": [
+    660,
+    100
+   ],
+   "notes": "Posts the message to the Slack channel you pick. Change the channel name or swap this node for email, Discord or Telegram.",
+   "notesInFlow": true
+  }
+ ],
+ "connections": {
+  "Schedule": {
+   "main": [
+    [
+     {
+      "node": "Get new trending searches",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Get new trending searches": {
+   "main": [
+    [
+     {
+      "node": "Format trends",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Format trends": {
+   "main": [
+    [
+     {
+      "node": "Post to Slack",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

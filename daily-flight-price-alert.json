@@ -18,7 +18,7 @@
   },
   {
    "parameters": {
-    "content": "## Daily flight price alert\n1. Create a free Apify account and copy your API token (console.apify.com/settings/integrations).\n2. Add a **Header Auth** credential: name `Authorization`, value `Bearer YOUR_TOKEN`.\n3. Edit the route and date in **Search Google Flights** and the price threshold in **Cheapest under threshold?**.\n4. Connect Slack and pick a channel.\n\nCost: about $0.20 per 1,000 flights on Apify (a daily check is a fraction of a cent).",
+    "content": "## Daily flight price alert\n1. Create a free Apify account and copy your API token (console.apify.com/settings/integrations).\n2. Add a **Header Auth** credential: name `Authorization`, value `Bearer YOUR_TOKEN`.\n3. Edit the route and date in **Search Google Flights** and the price threshold in **Cheapest under threshold?**.\n4. Connect Slack and pick a channel.\n\nCost: about $0.50 per 1,000 flights on Apify (a daily check is a fraction of a cent).",
     "height": 340,
     "width": 440
    },

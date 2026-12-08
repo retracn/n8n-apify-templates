@@ -1,0 +1,162 @@
+{
+ "name": "Crawl a website to markdown in Google Sheets (Apify, Firecrawl v1 format)",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## Crawl a website to markdown and save it to Google Sheets with Apify\n\n**Who it's for:** Teams building RAG or AI assistants on their docs, and anyone who wants a weekly text snapshot of a website.\n\n**How it works**\n1. Every week the schedule runs the Firecrawl-Compatible API Actor on Apify in crawl mode for your site.\n2. The Actor follows links (and the sitemap) up to `limit` pages and returns each page's main content as markdown with title and status code, in the Firecrawl v1 format.\n3. A Code node turns each page into a row with the crawl date, URL, title and markdown.\n4. Google Sheets appends one row per page, ready for an embeddings or vector-store workflow.\n\n*Built on Apify Actors by AutomationNation. You need an Apify account; runs bill per result on it.*",
+    "height": 560,
+    "width": 460,
+    "color": 5
+   },
+   "name": "Overview",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -600,
+    -320
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Website to markdown\n1. Create a free Apify account and copy your API token (console.apify.com/settings/integrations).\n2. Add a **Header Auth** credential: name `Authorization`, value `Bearer YOUR_TOKEN`.\n3. Set the site in `urls`, the page `limit` and optional `includePaths` in **Crawl site to markdown**.\n4. Connect Google Sheets and pick a sheet.\n\nCost: $1 per 1,000 pages on Apify; failed pages are free.",
+    "height": 340,
+    "width": 440
+   },
+   "name": "Setup",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -80,
+    -320
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "weeks",
+       "triggerAtHour": 6,
+       "triggerAtDay": [
+        1
+       ]
+      }
+     ]
+    }
+   },
+   "name": "Schedule",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    100
+   ],
+   "notes": "Runs every morning at 8:00. Change the time or interval here.",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.apify.com/v2/acts/automationnation~firecrawl-compatible-api/run-sync-get-dataset-items",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "{\n  \"urls\": [\n    \"https://docs.apify.com/academy\"\n  ],\n  \"mode\": \"crawl\",\n  \"limit\": 50,\n  \"formats\": [\n    \"markdown\"\n  ],\n  \"onlyMainContent\": true\n}",
+    "options": {
+     "timeout": 300000
+    }
+   },
+   "name": "Crawl site to markdown",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    220,
+    100
+   ],
+   "notes": "Calls the Apify Actor through run-sync-get-dataset-items and waits for the rows. Crawl mode returns one row per page with markdown and metadata (Firecrawl v1 format). Uses a Header Auth credential (Authorization: Bearer <Apify token>), never a hard-coded key.",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "jsCode": "// One row per crawled page; Sheets cells hold up to 50,000 characters.\nreturn $input.all()\n  .map((i) => i.json)\n  .filter((p) => p.markdown)\n  .map((p) => ({ json: {\n    crawled: new Date().toISOString().slice(0, 10),\n    url: p.metadata?.sourceURL || p.url,\n    title: p.metadata?.title || '',\n    status: p.metadata?.statusCode,\n    markdown: p.markdown.slice(0, 49000),\n  } }));"
+   },
+   "name": "One row per page",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    100
+   ],
+   "notes": "Maps each page to a spreadsheet row and cuts markdown to 49,000 characters (the Sheets cell limit is 50,000).",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "",
+     "mode": "list"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "gid=0",
+     "mode": "list"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {}
+    },
+    "options": {}
+   },
+   "name": "Append to Google Sheets",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    660,
+    100
+   ],
+   "notes": "Appends one row per item to the spreadsheet you pick.",
+   "notesInFlow": true
+  }
+ ],
+ "connections": {
+  "Schedule": {
+   "main": [
+    [
+     {
+      "node": "Crawl site to markdown",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Crawl site to markdown": {
+   "main": [
+    [
+     {
+      "node": "One row per page",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "One row per page": {
+   "main": [
+    [
+     {
+      "node": "Append to Google Sheets",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}
