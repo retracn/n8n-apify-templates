@@ -1,0 +1,108 @@
+{
+ "name": "Weekly Google rank check to Google Sheets (Custom Search JSON API replacement)",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## Weekly Google rank check in Google Sheets\n\n**Who it's for:** Anyone whose n8n rank checker or search workflow used Google's Custom Search JSON API, which Google shuts down on 1 January 2027.\n\n**How it works**\n1. Every Monday the schedule starts the workflow.\n2. **Keywords** lists your searches and the domain to look for.\n3. **Google search** calls the Google Custom Search API Alternative on Apify: the same `customsearch/v1` request and JSON as Google's API, from live Google results.\n4. A Code node finds your domain's position in the top 10.\n5. Google Sheets appends one row per keyword: date, keyword, position, ranking URL and the top result.\n\n*Built on Apify Actors by AutomationNation. You need an Apify account; searches bill on it.*",
+    "height": 600,
+    "width": 460,
+    "color": 5
+   },
+   "name": "Overview",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [-600, -340]
+  },
+  {
+   "parameters": {
+    "content": "## Setup\n1. Create a free Apify account and copy your API token (console.apify.com/settings/integrations).\n2. Add a **Header Auth** credential: name `Authorization`, value `Bearer YOUR_TOKEN`.\n3. Edit the keywords, domain and country in **Keywords**.\n4. Connect Google Sheets and pick a sheet.\n\nAlready calling `googleapis.com/customsearch/v1` in an HTTP Request node? Change only the URL to the one in **Google search** and swap `key` for this credential.\n\nCost: $5 per 1,000 searches on Apify (Google's old price); searches with no results are free.",
+    "height": 400,
+    "width": 460
+   },
+   "name": "Setup",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [-80, -340]
+  },
+  {
+   "parameters": {
+    "rule": {"interval": [{"field": "weeks", "triggerAtHour": 7, "triggerAtDay": [1]}]}
+   },
+   "name": "Schedule",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [0, 100],
+   "notes": "Runs every Monday at 7:00. Change the time or interval here.",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "jsCode": "// One item per keyword. Edit these.\nconst domain = 'example.com';\nconst country = 'us';\nconst keywords = [\n  'best crm for startups',\n  'crm for small business',\n  'free crm software',\n];\nreturn keywords.map((q) => ({ json: { q, domain, country } }));"
+   },
+   "name": "Keywords",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [220, 100],
+   "notes": "Your keywords, the domain to find and the Google country (gl).",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "url": "https://automationnation--google-custom-search-api.apify.actor/customsearch/v1",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {"name": "q", "value": "={{ $json.q }}"},
+      {"name": "gl", "value": "={{ $json.country }}"},
+      {"name": "num", "value": "10"}
+     ]
+    },
+    "options": {
+     "timeout": 60000,
+     "batching": {"batch": {"batchSize": 5, "batchInterval": 0}}
+    }
+   },
+   "name": "Google search",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [440, 100],
+   "notes": "Same request and JSON as Google's Custom Search JSON API (customsearch/v1). Uses a Header Auth credential (Authorization: Bearer <Apify token>). Each search takes 4-10 s, so the timeout is 60 s.",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "jsCode": "// Find the domain's position in each keyword's top 10.\nconst kw = $('Keywords').all().map((i) => i.json);\nconst today = new Date().toISOString().slice(0, 10);\nreturn $input.all().map((res, n) => {\n  const { q, domain } = kw[n];\n  const items = res.json.items || [];\n  const host = (u) => { try { return new URL(u).hostname.replace(/^www\\./, ''); } catch { return ''; } };\n  const idx = items.findIndex((it) => host(it.link) === domain || host(it.link).endsWith('.' + domain));\n  return { json: {\n    date: today,\n    keyword: q,\n    position: idx >= 0 ? idx + 1 : 'not in top 10',\n    rankingUrl: idx >= 0 ? items[idx].link : '',\n    topResult: items[0]?.link || '',\n  } };\n});"
+   },
+   "name": "Find my position",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [660, 100],
+   "notes": "Matches results to keywords in order and records your position (1-10) or 'not in top 10'.",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {"__rl": true, "value": "", "mode": "list"},
+    "sheetName": {"__rl": true, "value": "gid=0", "mode": "list"},
+    "columns": {"mappingMode": "autoMapInputData", "value": {}},
+    "options": {}
+   },
+   "name": "Append to Google Sheets",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [880, 100],
+   "notes": "Appends one row per keyword to the spreadsheet you pick.",
+   "notesInFlow": true
+  }
+ ],
+ "connections": {
+  "Schedule": {"main": [[{"node": "Keywords", "type": "main", "index": 0}]]},
+  "Keywords": {"main": [[{"node": "Google search", "type": "main", "index": 0}]]},
+  "Google search": {"main": [[{"node": "Find my position", "type": "main", "index": 0}]]},
+  "Find my position": {"main": [[{"node": "Append to Google Sheets", "type": "main", "index": 0}]]}
+ },
+ "settings": {"executionOrder": "v1"}
+}

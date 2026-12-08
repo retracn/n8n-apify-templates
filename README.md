@@ -1,4 +1,4 @@
-# n8n workflow templates for Google News alerts, Google Shopping, Flights and Hotels price drops, Google Jobs alerts, Google Trends and app reviews (Apify)
+# n8n workflow templates for Google rank checks (Custom Search API replacement), Google News alerts, Google Shopping, Flights and Hotels price drops, Google Jobs alerts, Google Trends and app reviews (Apify)
 
 Import-ready [n8n](https://n8n.io) workflows that run AutomationNation's Apify Actors on a schedule and send the results to Slack or Google Sheets.
 
@@ -8,6 +8,7 @@ Import-ready [n8n](https://n8n.io) workflows that run AutomationNation's Apify A
 | [Daily Google Flights price alert to Slack](daily-flight-price-alert.json) | [google-flights-scraper](https://apify.com/automationnation/google-flights-scraper) |
 | [Google Flights fare drops to Slack](flight-fare-drops-to-slack.json) | [google-flights-scraper](https://apify.com/automationnation/google-flights-scraper) |
 | [Google News alerts to Slack](google-news-alerts-to-slack.json) | [google-news-scraper](https://apify.com/automationnation/google-news-scraper) |
+| [Weekly Google rank check to Google Sheets (Custom Search JSON API replacement)](google-rank-check-to-sheets.json) | [google-custom-search-api](https://apify.com/automationnation/google-custom-search-api) |
 | [Google Shopping price drops to Slack](google-shopping-price-drops-to-slack.json) | [google-shopping-scraper](https://apify.com/automationnation/google-shopping-scraper) |
 | [New Google Trends trending searches to Slack](google-trends-trending-now-to-slack.json) | [google-trends-scraper](https://apify.com/automationnation/google-trends-scraper) |
 | [Google Hotels price drops to Slack](hotel-price-drops-to-slack.json) | [google-hotels-scraper](https://apify.com/automationnation/google-hotels-scraper) |
@@ -22,7 +23,7 @@ Import-ready [n8n](https://n8n.io) workflows that run AutomationNation's Apify A
 3. Import a workflow (Workflows → Import from file), pick the credential in its HTTP Request node, and edit the search (route, keywords or app).
 4. Connect Slack or Google Sheets, then activate the workflow.
 
-Each run calls the Actor through Apify's `run-sync-get-dataset-items` endpoint and is billed per result on your Apify account (flights $0.20 per 1,000, hotels $1 per 1,000, jobs $2 per 1,000 + $0.03 per search, keyword reports $1 per 1,000, reviews $0.08 per 1,000). Apify's free plan includes monthly credit.
+Each run calls the Actor through Apify's `run-sync-get-dataset-items` endpoint and is billed per result on your Apify account (flights $0.20 per 1,000, hotels $1 per 1,000, jobs $2 per 1,000 + $0.03 per search, keyword reports $1 per 1,000, reviews $0.08 per 1,000). The rank check calls the Custom Search JSON API drop-in directly ($5 per 1,000 searches), with the same request and JSON as Google's API, which shuts down on 1 January 2027. Apify's free plan includes monthly credit.
 
 More: [all AutomationNation Actors and guides](https://retracn.github.io/automationnation-actors/) · [MCP server for AI agents](https://github.com/retracn/automationnation-mcp)
 
