@@ -1,0 +1,177 @@
+{
+ "name": "Keyword ideas from Google, YouTube and Amazon autocomplete to Google Sheets (Apify)",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## Collect keyword ideas from Google, YouTube and Amazon autocomplete into Google Sheets with Apify\n\n**Who it's for:** SEO specialists, content marketers and Amazon sellers who build keyword lists like AnswerThePublic does, without a subscription.\n\n**How it works**\n1. Every Monday the schedule runs the Keyword Suggestions Actor on Apify for your seed keywords.\n2. The Actor expands each seed with a–z letters and question words and collects Google, YouTube and Amazon autocomplete suggestions, removing duplicates.\n3. A Code node keeps the columns a content plan needs: seed, keyword, source, question flag and word count.\n4. Google Sheets gets one row per suggestion, dated, so you can see new ideas week by week.\n\n*Built on Apify Actors by AutomationNation. You need an Apify account; runs bill per result on it.*",
+    "height": 560,
+    "width": 460,
+    "color": 5
+   },
+   "name": "Overview",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -600,
+    -320
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Keyword ideas to Google Sheets\n1. Create a free Apify account and copy your API token.\n2. Add a **Header Auth** credential: `Authorization` = `Bearer YOUR_TOKEN`.\n3. Put your seed keywords and sources in **Get keyword ideas**.\n4. Connect Google Sheets and pick a spreadsheet.\n\nEach week appends every unique suggestion with its source and whether it's a question. Cost: $0.50 per 1,000 keywords.",
+    "height": 340,
+    "width": 440
+   },
+   "name": "Setup",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -80,
+    -320
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "weeks",
+       "triggerAtDay": [
+        1
+       ],
+       "triggerAtHour": 8
+      }
+     ]
+    }
+   },
+   "name": "Schedule",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    100
+   ],
+   "notes": "Runs every morning at 8:00. Change the time or interval here.",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.apify.com/v2/acts/automationnation~keyword-suggestions-scraper/run-sync-get-dataset-items",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "{\n  \"keywords\": [\n    \"standing desk\",\n    \"home office chair\"\n  ],\n  \"sources\": [\n    \"google\",\n    \"youtube\",\n    \"amazon\"\n  ],\n  \"country\": \"us\",\n  \"language\": \"en\",\n  \"alphabet\": true,\n  \"questions\": true,\n  \"maxKeywordsPerSeed\": 300\n}",
+    "options": {
+     "timeout": 300000
+    }
+   },
+   "name": "Get keyword ideas",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    220,
+    100
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "",
+     "name": "Apify API token (Header Auth: Authorization = Bearer <token>)"
+    }
+   },
+   "notes": "Calls the Apify Actor through run-sync-get-dataset-items and waits for the rows. Returns every unique autocomplete suggestion for the seeds, with source and position. Uses a Header Auth credential (Authorization: Bearer <Apify token>), never a hard-coded key.",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "jsCode": "// One row per suggestion with the columns a content plan needs.\nconst day = new Date().toISOString().slice(0, 10);\nreturn $input.all().map((i) => i.json).filter((k) => k.keyword).map((k) => ({ json: { date: day, seed: k.seed, keyword: k.keyword, source: k.source, question: k.isQuestion, words: k.wordCount, position: k.position } }));"
+   },
+   "name": "Pick columns",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    100
+   ],
+   "notes": "Keeps the date, seed, keyword, source, question flag, word count and position for each suggestion.",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "",
+     "mode": "list"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "gid=0",
+     "mode": "list"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {}
+    },
+    "options": {}
+   },
+   "name": "Append to Google Sheets",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    660,
+    100
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "",
+     "name": "Google Sheets"
+    }
+   },
+   "notes": "Appends one row per item to the spreadsheet you pick.",
+   "notesInFlow": true
+  }
+ ],
+ "connections": {
+  "Schedule": {
+   "main": [
+    [
+     {
+      "node": "Get keyword ideas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Get keyword ideas": {
+   "main": [
+    [
+     {
+      "node": "Pick columns",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Pick columns": {
+   "main": [
+    [
+     {
+      "node": "Append to Google Sheets",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "pinData": {},
+ "tags": []
+}
